@@ -1,0 +1,25 @@
+server:
+  address: ":8000"
+  openapiPath: "/api.json"
+  swaggerPath: "/swagger"
+
+database:
+  default:
+    link: "mysql:go_admin:go_admin@tcp(127.0.0.1:3306)/go_admin?loc=Local&parseTime=true"
+    debug: true
+
+redis:
+  default:
+    address: "127.0.0.1:6379"
+    db: 0
+    pass: ""
+
+jwt:
+  secret: "change-me-in-production"
+  expires: "24h"
+
+upload:
+  mode: "local"
+  localPath: "./resource/upload"
+  staticPrefix: "/static/upload"
+  maxSize: 10485760

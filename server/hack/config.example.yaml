@@ -1,0 +1,10 @@
+gfcli:
+  gen:
+    dao:
+      - link: "mysql:go_admin:go_admin@tcp(127.0.0.1:3306)/go_admin?loc=Local&parseTime=true"
+        group: "default"
+        tables: ""
+        removePrefix: ""
+        descriptionTag: true
+        noModelComment: true
+        path: "./internal"

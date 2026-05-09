@@ -24,6 +24,10 @@ coverage/
 .env.*
 !.env.example
 
+# Local config with secrets
+server/manifest/config/config.yaml
+server/hack/config.yaml
+
 # Runtime data
 server/resource/upload/*
 !server/resource/upload/.gitkeep
