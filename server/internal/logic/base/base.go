@@ -3,11 +3,8 @@ package base
 import (
 	"context"
 	"encoding/json"
-	"strings"
 	"time"
 
-	"github.com/gogf/gf/v2/errors/gcode"
-	"github.com/gogf/gf/v2/errors/gerror"
 	"github.com/gogf/gf/v2/frame/g"
 	"github.com/gogf/gf/v2/net/ghttp"
 	"github.com/nornia/go-admin-starter/server/internal/consts"
@@ -16,6 +13,8 @@ import (
 	"github.com/nornia/go-admin-starter/server/internal/model/input"
 	"github.com/nornia/go-admin-starter/server/internal/model/output"
 	"github.com/nornia/go-admin-starter/server/internal/service"
+	authutil "github.com/nornia/go-admin-starter/server/internal/utility/auth"
+	apperrors "github.com/nornia/go-admin-starter/server/internal/utility/errors"
 	jwtutil "github.com/nornia/go-admin-starter/server/internal/utility/jwt"
 	"github.com/nornia/go-admin-starter/server/internal/utility/password"
 	redisutil "github.com/nornia/go-admin-starter/server/internal/utility/redis"
@@ -53,20 +52,20 @@ func (s *sBase) Login(ctx context.Context, in input.LoginInput) (output.LoginOut
 	}
 	if user.Id == 0 || !password.Compare(in.Password, user.Password) {
 		_ = s.recordLogin(ctx, in.Username, in.IP, in.UserAgent, 2, "用户名或密码错误", 0)
-		return output.LoginOutput{}, codeError(consts.CodeUnauthorized, "用户名或密码错误")
+		return output.LoginOutput{}, apperrors.NewCode(consts.CodeUnauthorized, "用户名或密码错误")
 	}
 	if user.Enable != 1 {
 		_ = s.recordLogin(ctx, in.Username, in.IP, in.UserAgent, 2, "账号已被禁用", user.Id)
-		return output.LoginOutput{}, codeError(consts.CodeForbidden, "账号已被禁用")
+		return output.LoginOutput{}, apperrors.NewCode(consts.CodeForbidden, "账号已被禁用")
 	}
 
-	ttl := jwtTTL(ctx)
+	ttl := authutil.TTL(ctx)
 	token, claims, err := jwtutil.Sign(jwtutil.Claims{
 		UserID:      user.Id,
 		UUID:        user.Uuid,
 		AuthorityID: user.AuthorityId,
 		Username:    user.Username,
-	}, jwtSecret(ctx), ttl)
+	}, authutil.Secret(ctx), ttl)
 	if err != nil {
 		return output.LoginOutput{}, err
 	}
@@ -191,10 +190,10 @@ func (s *sBase) userByID(ctx context.Context, userID uint64) (entity.SysUsers, e
 		return entity.SysUsers{}, err
 	}
 	if user.Id == 0 {
-		return entity.SysUsers{}, codeError(consts.CodeUnauthorized, "用户不存在或已被删除")
+		return entity.SysUsers{}, apperrors.NewCode(consts.CodeUnauthorized, "用户不存在或已被删除")
 	}
 	if user.Enable != 1 {
-		return entity.SysUsers{}, codeError(consts.CodeForbidden, "账号已被禁用")
+		return entity.SysUsers{}, apperrors.NewCode(consts.CodeForbidden, "账号已被禁用")
 	}
 	return user, nil
 }
@@ -275,52 +274,5 @@ func (s *sBase) recordLogin(ctx context.Context, username, ip, userAgent string,
 }
 
 func currentClaims(ctx context.Context) (jwtutil.Claims, error) {
-	if v := ctx.Value(consts.ContextUser); v != nil {
-		switch claims := v.(type) {
-		case jwtutil.Claims:
-			return claims, nil
-		case *jwtutil.Claims:
-			return *claims, nil
-		}
-	}
-
-	r := ghttp.RequestFromCtx(ctx)
-	if r == nil {
-		return jwtutil.Claims{}, codeError(consts.CodeUnauthorized, "未登录或 Token 无效")
-	}
-	auth := r.Header.Get("Authorization")
-	if !strings.HasPrefix(auth, "Bearer ") {
-		return jwtutil.Claims{}, codeError(consts.CodeUnauthorized, "未登录或 Token 无效")
-	}
-
-	claims, err := jwtutil.Parse(strings.TrimSpace(strings.TrimPrefix(auth, "Bearer ")), jwtSecret(ctx))
-	if err != nil {
-		return jwtutil.Claims{}, codeError(consts.CodeUnauthorized, "未登录或 Token 无效")
-	}
-
-	exists, err := redisutil.Client(ctx).Exists(ctx, redisutil.TokenKey(claims.JTI)).Result()
-	if err != nil {
-		return jwtutil.Claims{}, err
-	}
-	if exists == 0 {
-		return jwtutil.Claims{}, codeError(consts.CodeUnauthorized, "未登录或 Token 无效")
-	}
-	return claims, nil
-}
-
-func jwtSecret(ctx context.Context) string {
-	return g.Cfg().MustGet(ctx, "jwt.secret", "change-me-in-production").String()
-}
-
-func jwtTTL(ctx context.Context) time.Duration {
-	value := g.Cfg().MustGet(ctx, "jwt.expires", "24h").String()
-	ttl, err := time.ParseDuration(value)
-	if err != nil || ttl <= 0 {
-		return 24 * time.Hour
-	}
-	return ttl
-}
-
-func codeError(code int, message string) error {
-	return gerror.NewCode(gcode.New(code, message, nil), message)
+	return authutil.FromRequest(ctx, ghttp.RequestFromCtx(ctx))
 }

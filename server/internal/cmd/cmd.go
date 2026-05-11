@@ -7,6 +7,7 @@ import (
 	"github.com/gogf/gf/v2/net/ghttp"
 	"github.com/gogf/gf/v2/os/gcmd"
 	"github.com/nornia/go-admin-starter/server/internal/controller/base"
+	"github.com/nornia/go-admin-starter/server/internal/controller/casbin"
 	"github.com/nornia/go-admin-starter/server/internal/middleware"
 )
 
@@ -22,7 +23,9 @@ var Main = gcmd.Command{
 				r.Response.Write("go-admin-starter")
 			})
 			group.Group("/api/v1", func(group *ghttp.RouterGroup) {
+				group.Middleware(middleware.Auth, middleware.Casbin, middleware.OperationRecord)
 				group.Bind(base.New())
+				group.Bind(casbin.New())
 			})
 		})
 		s.Run()
