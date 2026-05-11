@@ -6,9 +6,11 @@ import (
 	"github.com/gogf/gf/v2/frame/g"
 	"github.com/gogf/gf/v2/net/ghttp"
 	"github.com/gogf/gf/v2/os/gcmd"
+	apicontroller "github.com/nornia/go-admin-starter/server/internal/controller/api"
 	"github.com/nornia/go-admin-starter/server/internal/controller/authority"
 	"github.com/nornia/go-admin-starter/server/internal/controller/base"
 	"github.com/nornia/go-admin-starter/server/internal/controller/casbin"
+	"github.com/nornia/go-admin-starter/server/internal/controller/menu"
 	"github.com/nornia/go-admin-starter/server/internal/controller/user"
 	"github.com/nornia/go-admin-starter/server/internal/middleware"
 )
@@ -30,6 +32,8 @@ var Main = gcmd.Command{
 				group.Bind(casbin.New())
 				group.Bind(user.New())
 				group.Bind(authority.New())
+				group.Bind(menu.New())
+				group.Bind(apicontroller.New())
 			})
 		})
 		s.Run()
