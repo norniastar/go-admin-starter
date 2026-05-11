@@ -6,8 +6,10 @@ import (
 	"github.com/gogf/gf/v2/frame/g"
 	"github.com/gogf/gf/v2/net/ghttp"
 	"github.com/gogf/gf/v2/os/gcmd"
+	"github.com/nornia/go-admin-starter/server/internal/controller/authority"
 	"github.com/nornia/go-admin-starter/server/internal/controller/base"
 	"github.com/nornia/go-admin-starter/server/internal/controller/casbin"
+	"github.com/nornia/go-admin-starter/server/internal/controller/user"
 	"github.com/nornia/go-admin-starter/server/internal/middleware"
 )
 
@@ -26,6 +28,8 @@ var Main = gcmd.Command{
 				group.Middleware(middleware.Auth, middleware.Casbin, middleware.OperationRecord)
 				group.Bind(base.New())
 				group.Bind(casbin.New())
+				group.Bind(user.New())
+				group.Bind(authority.New())
 			})
 		})
 		s.Run()
