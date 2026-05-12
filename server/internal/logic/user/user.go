@@ -236,11 +236,16 @@ func (s *sUser) findUser(ctx context.Context, id uint64) (entity.SysUsers, error
 }
 
 func (s *sUser) userAuthorities(ctx context.Context, userID uint64) ([]uint64, []output.Authority, error) {
-	var authorityIDs []uint64
+	var userAuthorities []entity.SysUserAuthority
 	err := dao.SysUserAuthority.Ctx(ctx).
-		Fields(dao.SysUserAuthority.Columns().SysAuthorityAuthorityId).
 		Where(dao.SysUserAuthority.Columns().SysUserId, userID).
-		Scan(&authorityIDs)
+		Scan(&userAuthorities)
+	authorityIDs := make([]uint64, 0, len(userAuthorities))
+	for _, row := range userAuthorities {
+		if row.SysAuthorityAuthorityId > 0 {
+			authorityIDs = append(authorityIDs, row.SysAuthorityAuthorityId)
+		}
+	}
 	if err != nil || len(authorityIDs) == 0 {
 		return authorityIDs, []output.Authority{}, err
 	}

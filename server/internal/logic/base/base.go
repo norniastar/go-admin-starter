@@ -154,13 +154,18 @@ func (s *sBase) Menus(ctx context.Context) (output.MenusOutput, error) {
 		return output.MenusOutput{}, err
 	}
 
-	var menuIDs []uint64
+	var authorityMenus []entity.SysAuthorityMenus
 	err = dao.SysAuthorityMenus.Ctx(ctx).
-		Fields(dao.SysAuthorityMenus.Columns().SysBaseMenuId).
 		Where(dao.SysAuthorityMenus.Columns().SysAuthorityAuthorityId, claims.AuthorityID).
-		Scan(&menuIDs)
+		Scan(&authorityMenus)
 	if err != nil {
 		return output.MenusOutput{}, err
+	}
+	menuIDs := make([]uint64, 0, len(authorityMenus))
+	for _, row := range authorityMenus {
+		if row.SysBaseMenuId > 0 {
+			menuIDs = append(menuIDs, row.SysBaseMenuId)
+		}
 	}
 	if len(menuIDs) == 0 {
 		return output.MenusOutput{Menus: []output.MenuNode{}}, nil
@@ -199,13 +204,18 @@ func (s *sBase) userByID(ctx context.Context, userID uint64) (entity.SysUsers, e
 }
 
 func (s *sBase) authoritiesByUserID(ctx context.Context, userID uint64, defaultAuthorityID uint64) ([]output.Authority, error) {
-	var authorityIDs []uint64
+	var userAuthorities []entity.SysUserAuthority
 	err := dao.SysUserAuthority.Ctx(ctx).
-		Fields(dao.SysUserAuthority.Columns().SysAuthorityAuthorityId).
 		Where(dao.SysUserAuthority.Columns().SysUserId, userID).
-		Scan(&authorityIDs)
+		Scan(&userAuthorities)
 	if err != nil {
 		return nil, err
+	}
+	authorityIDs := make([]uint64, 0, len(userAuthorities))
+	for _, row := range userAuthorities {
+		if row.SysAuthorityAuthorityId > 0 {
+			authorityIDs = append(authorityIDs, row.SysAuthorityAuthorityId)
+		}
 	}
 	if len(authorityIDs) == 0 && defaultAuthorityID > 0 {
 		authorityIDs = append(authorityIDs, defaultAuthorityID)

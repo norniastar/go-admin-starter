@@ -176,20 +176,25 @@ func (s *sAuthority) find(ctx context.Context, authorityID uint64) (entity.SysAu
 }
 
 func copyAuthorityMenus(ctx context.Context, tx gdb.TX, sourceID uint64, targetID uint64) error {
-	var menuIDs []uint64
+	var authorityMenus []entity.SysAuthorityMenus
 	err := dao.SysAuthorityMenus.Ctx(ctx).TX(tx).
-		Fields(dao.SysAuthorityMenus.Columns().SysBaseMenuId).
 		Where(dao.SysAuthorityMenus.Columns().SysAuthorityAuthorityId, sourceID).
-		Scan(&menuIDs)
-	if err != nil || len(menuIDs) == 0 {
+		Scan(&authorityMenus)
+	if err != nil || len(authorityMenus) == 0 {
 		return err
 	}
-	rows := make([]g.Map, 0, len(menuIDs))
-	for _, menuID := range menuIDs {
+	rows := make([]g.Map, 0, len(authorityMenus))
+	for _, authorityMenu := range authorityMenus {
+		if authorityMenu.SysBaseMenuId == 0 {
+			continue
+		}
 		rows = append(rows, g.Map{
 			dao.SysAuthorityMenus.Columns().SysAuthorityAuthorityId: targetID,
-			dao.SysAuthorityMenus.Columns().SysBaseMenuId:           menuID,
+			dao.SysAuthorityMenus.Columns().SysBaseMenuId:           authorityMenu.SysBaseMenuId,
 		})
+	}
+	if len(rows) == 0 {
+		return nil
 	}
 	_, err = dao.SysAuthorityMenus.Ctx(ctx).TX(tx).Data(rows).Insert()
 	return err

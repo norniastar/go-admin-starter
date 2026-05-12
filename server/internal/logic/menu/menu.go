@@ -98,11 +98,16 @@ func (s *sMenu) Delete(ctx context.Context, in input.MenuDetailInput) error {
 }
 
 func (s *sMenu) GetAuthorityMenus(ctx context.Context, in input.MenuAuthorityInput) (output.MenuAuthorityOutput, error) {
-	var ids []uint64
+	var rows []entity.SysAuthorityMenus
 	err := dao.SysAuthorityMenus.Ctx(ctx).
-		Fields(dao.SysAuthorityMenus.Columns().SysBaseMenuId).
 		Where(dao.SysAuthorityMenus.Columns().SysAuthorityAuthorityId, in.AuthorityId).
-		Scan(&ids)
+		Scan(&rows)
+	ids := make([]uint64, 0, len(rows))
+	for _, row := range rows {
+		if row.SysBaseMenuId > 0 {
+			ids = append(ids, row.SysBaseMenuId)
+		}
+	}
 	return output.MenuAuthorityOutput{MenuIds: ids}, err
 }
 
